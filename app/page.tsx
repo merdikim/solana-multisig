@@ -1,271 +1,179 @@
-"use client";
-
-import { useState } from "react";
-import { lamports as sol } from "@solana/kit";
-import { toast } from "sonner";
-import { useWallet } from "./lib/wallet/context";
-import { useBalance } from "./lib/hooks/use-balance";
-import { lamportsToSolString } from "./lib/lamports";
-import { useSolanaClient } from "./lib/solana-client-context";
-import { ellipsify } from "./lib/explorer";
-import { VaultCard } from "./components/vault-card";
-import { GridBackground } from "./components/grid-background";
-import { ThemeToggle } from "./components/theme-toggle";
+import { BrandMark } from "./components/design-system";
 import { ClusterSelect } from "./components/cluster-select";
+import { ThemeToggle } from "./components/theme-toggle";
 import { WalletButton } from "./components/wallet-button";
-import { useCluster } from "./components/cluster-context";
 
 export default function Home() {
-  const { wallet, status } = useWallet();
-  const { cluster, getExplorerUrl } = useCluster();
-  const client = useSolanaClient();
-
-  const address = wallet?.account.address;
-  const balance = useBalance(address);
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = async () => {
-    if (!address) return;
-    await navigator.clipboard.writeText(address);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  const handleAirdrop = async () => {
-    if (!address) return;
-    try {
-      toast.info("Requesting airdrop...");
-      const sig = await client.airdrop(address, sol(1_000_000_000n));
-      toast.success("Airdrop received!", {
-        description: sig ? (
-          <a
-            href={getExplorerUrl(`/tx/${sig}`)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline"
-          >
-            View transaction
-          </a>
-        ) : undefined,
-      });
-    } catch (err) {
-      console.error("Airdrop failed:", err);
-      const msg = err instanceof Error ? err.message : String(err);
-      const isRateLimited =
-        msg.includes("429") || msg.includes("Internal JSON-RPC error");
-      toast.error(
-        isRateLimited
-          ? "Devnet faucet rate-limited. Use the web faucet instead."
-          : "Airdrop failed. Try again later.",
-        isRateLimited
-          ? {
-              description: (
-                <a
-                  href="https://faucet.solana.com/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline"
-                >
-                  Open faucet.solana.com
-                </a>
-              ),
-            }
-          : undefined
-      );
-    }
-  };
 
   return (
-    <div className="relative min-h-screen bg-background text-foreground">
-      <GridBackground />
+    <main className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
+      <header className="mx-auto flex w-full max-w-5xl shrink-0 items-center justify-between px-5 py-4 sm:px-6">
+        <BrandMark />
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <ClusterSelect />
+          <WalletButton />
+        </div>
+      </header>
 
-      <div className="relative z-10">
-        {/* Header */}
-        <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <span className="text-sm font-semibold tracking-tight">
-            Solana Starter Kit
-          </span>
-          <div className="flex items-center gap-3">
-            <ThemeToggle />
-            <ClusterSelect />
-            <WalletButton />
+      <section className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-between px-5 pb-5 pt-3 text-center sm:px-6 sm:pb-7 md:pt-6">
+        <div className="flex flex-col items-center">
+          <div
+            className="mb-5 h-14 w-14 rounded-2xl border border-border bg-foreground p-3 text-background shadow-[0_24px_70px_-45px_rgba(0,0,0,0.7)] sm:mb-6 sm:h-16 sm:w-16"
+            aria-hidden="true"
+          >
+            <svg
+              viewBox="0 0 64 64"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              className="h-full w-full"
+            >
+              <path d="M12 15h40l-8 9H12v-9Z" fill="currentColor" />
+              <path d="M37 28H21l-8 9h16l8-9Z" fill="currentColor" />
+              <path d="M20 41h32v9H12l8-9Z" fill="currentColor" />
+            </svg>
           </div>
-        </header>
 
-        <main className="mx-auto max-w-6xl px-6">
-          {/* Hero */}
-          <section className="pt-6 pb-20 md:pt-8 md:pb-32">
-            <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-              <div>
-                <h1 className="font-black tracking-tight text-foreground">
-                  <span className="block text-6xl md:text-7xl">Anchor</span>
-                  <span className="block text-7xl md:text-8xl">Vault</span>
-                </h1>
-              </div>
+          <p className="mb-3 font-mono text-xs font-semibold uppercase tracking-[0.24em] text-muted">
+            Multisig on Solana
+          </p>
 
-              <div className="flex max-w-2xl flex-col gap-3">
-                <p className="text-base leading-relaxed text-foreground/50">
-                  This program creates a personal vault for each user using a
-                  Program Derived Address (PDA). Connect your wallet, deposit
-                  SOL into your vault, and withdraw it anytime. Only you can
-                  access your funds.
-                </p>
-                <p className="text-sm leading-relaxed text-foreground/40">
-                  The vault is an{" "}
-                  <a
-                    href="https://www.anchor-lang.com/docs/introduction"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="underline underline-offset-2"
-                  >
-                    Anchor
-                  </a>{" "}
-                  program you can deploy to localnet or devnet and modify
-                  yourself. Check the README for setup instructions.
-                </p>
-                <div className="flex flex-wrap gap-4">
-                  <a
-                    href="https://solana.com/docs"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-sm font-medium text-foreground/70 underline underline-offset-4 transition-colors hover:text-foreground"
-                  >
-                    Solana docs
-                    <span aria-hidden="true">&rarr;</span>
-                  </a>
-                  <a
-                    href="https://www.anchor-lang.com/docs/introduction"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-sm font-medium text-foreground/70 underline underline-offset-4 transition-colors hover:text-foreground"
-                  >
-                    Anchor docs
-                    <span aria-hidden="true">&rarr;</span>
-                  </a>
-                  <a
-                    href="https://faucet.solana.com/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-sm font-medium text-foreground/70 underline underline-offset-4 transition-colors hover:text-foreground"
-                  >
-                    Faucet
-                    <span aria-hidden="true">&rarr;</span>
-                  </a>
-                </div>
-              </div>
+          <h1 className="max-w-4xl text-balance text-4xl font-black leading-[0.95] tracking-normal text-foreground sm:text-5xl md:text-6xl lg:text-7xl">
+            Your treasury moves only when your people agree.
+          </h1>
+
+          <p className="mt-5 max-w-2xl text-pretty text-sm leading-6 text-muted sm:text-base md:text-lg md:leading-7">
+            Zebra gives teams one clear rule for custody: propose, approve,
+            execute. No hidden authority. No casual transfers. Just consent on
+            chain.
+          </p>
+        </div>
+
+        <div className="flex flex-col items-center gap-3 sm:flex-row">
+          <button className="h-12 w-87.5 lg:w-150 rounded-lg bg-primary px-6 text-sm font-semibold text-primary-foreground shadow-xs transition hover:bg-primary/90">
+            Create multisig
+          </button>
+        </div>
+
+        <ProductVisual />
+      </section>
+    </main>
+  );
+}
+
+function ProductVisual() {
+  return (
+    <div
+      className="my-4 flex w-full max-w-3xl flex-col rounded-lg border border-border bg-card/85 p-3 text-left shadow-[0_30px_90px_-60px_rgba(0,0,0,0.75)] backdrop-blur sm:my-6 sm:p-4"
+      aria-label="A multisig transfer moving from proposal to approved execution"
+    >
+      <div className="flex items-center justify-between border-b border-border pb-3">
+        <div>
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted">
+            Proposal
+          </p>
+          <p className="mt-1 text-sm font-semibold sm:text-base">
+            Treasury transfer
+          </p>
+        </div>
+        <div className="rounded-full bg-foreground px-3 py-1 text-xs font-semibold text-background">
+          3 / 5 signed
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-2 py-3 sm:gap-3 sm:py-4">
+        <div className="flex items-center gap-3">
+          <StepBadge active label="1" />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold">Proposal created</p>
+            <p className="truncate font-mono text-xs text-muted">
+              42,000 USDC to operations wallet
+            </p>
+          </div>
+          <StatusDot active />
+        </div>
+
+        <div className="ml-4 h-3 w-px bg-border sm:h-5" aria-hidden="true" />
+
+        <div className="flex items-center gap-3">
+          <StepBadge active label="2" />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold">Approvals collected</p>
+            <div className="mt-2 flex items-center gap-1.5" aria-hidden="true">
+              <Signer active initials="AK" />
+              <Signer active initials="MJ" />
+              <Signer active initials="SL" />
+              <Signer initials="VN" />
+              <Signer initials="PR" />
             </div>
-          </section>
-
-          {/* Template content */}
-          <div className="space-y-10 pb-20">
-            {/* Wallet Balance */}
-            {status === "connected" && address && (
-              <section className="relative w-full overflow-hidden rounded-2xl border border-border-low bg-card px-5 py-5">
-                <div
-                  className="pointer-events-none absolute inset-0 opacity-100 dark:opacity-0"
-                  aria-hidden="true"
-                  style={{
-                    backgroundImage: `
-                      linear-gradient(to right, rgba(0,0,0,0.06) 1px, transparent 1px),
-                      linear-gradient(to bottom, rgba(0,0,0,0.06) 1px, transparent 1px)
-                    `,
-                    backgroundSize: "24px 24px",
-                    mask: "radial-gradient(ellipse 80% 80% at 50% 0%, black, transparent)",
-                    WebkitMask:
-                      "radial-gradient(ellipse 80% 80% at 50% 0%, black, transparent)",
-                  }}
-                />
-                <div
-                  className="pointer-events-none absolute inset-0 opacity-0 dark:opacity-100"
-                  aria-hidden="true"
-                  style={{
-                    backgroundImage: `
-                      linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px),
-                      linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px)
-                    `,
-                    backgroundSize: "24px 24px",
-                    mask: "radial-gradient(ellipse 80% 80% at 50% 0%, black, transparent)",
-                    WebkitMask:
-                      "radial-gradient(ellipse 80% 80% at 50% 0%, black, transparent)",
-                  }}
-                />
-                <div className="relative flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-cream">
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className="h-4 w-4 text-foreground/70"
-                      >
-                        <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4" />
-                        <path d="M3 5v14a2 2 0 0 0 2 2h16v-5" />
-                        <path d="M18 12a2 2 0 0 0 0 4h4v-4Z" />
-                      </svg>
-                    </div>
-                    <span className="text-sm font-medium">Wallet Balance</span>
-                    <button
-                      onClick={handleCopy}
-                      className="flex cursor-pointer items-center gap-1.5 font-mono text-xs text-muted transition hover:text-foreground"
-                    >
-                      {ellipsify(address, 4)}
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className="h-3 w-3"
-                      >
-                        {copied ? (
-                          <path d="M20 6 9 17l-5-5" />
-                        ) : (
-                          <>
-                            <rect
-                              width="14"
-                              height="14"
-                              x="8"
-                              y="8"
-                              rx="2"
-                              ry="2"
-                            />
-                            <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
-                          </>
-                        )}
-                      </svg>
-                    </button>
-                  </div>
-                  {cluster !== "mainnet" && (
-                    <button
-                      onClick={handleAirdrop}
-                      className="cursor-pointer rounded-lg border border-border-low px-3 py-1.5 text-xs font-medium transition hover:bg-cream"
-                    >
-                      Airdrop
-                    </button>
-                  )}
-                </div>
-                <p className="relative mt-4 font-mono text-4xl font-bold tabular-nums tracking-tight">
-                  {balance.lamports != null
-                    ? lamportsToSolString(balance.lamports)
-                    : "\u2014"}
-                  <span className="ml-1.5 text-lg font-normal text-muted">
-                    SOL
-                  </span>
-                </p>
-              </section>
-            )}
-
-            {/* Vault Program Section */}
-            <VaultCard />
           </div>
-        </main>
+          <StatusDot active />
+        </div>
+
+        <div className="ml-4 h-3 w-px bg-border sm:h-5" aria-hidden="true" />
+
+        <div className="flex items-center gap-3">
+          <StepBadge label="3" />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold">Ready to execute</p>
+            <p className="truncate font-mono text-xs text-muted">
+              No single signer can move funds alone
+            </p>
+          </div>
+          <StatusDot />
+        </div>
       </div>
     </div>
+  );
+}
+
+function StepBadge({
+  active = false,
+  label,
+}: {
+  active?: boolean;
+  label: string;
+}) {
+  return (
+    <span
+      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-xs font-bold ${
+        active
+          ? "border-foreground bg-foreground text-background"
+          : "border-border bg-background text-muted"
+      }`}
+    >
+      {label}
+    </span>
+  );
+}
+
+function StatusDot({ active = false }: { active?: boolean }) {
+  return (
+    <span
+      className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+        active ? "bg-foreground" : "bg-border"
+      }`}
+      aria-hidden="true"
+    />
+  );
+}
+
+function Signer({
+  active = false,
+  initials,
+}: {
+  active?: boolean;
+  initials: string;
+}) {
+  return (
+    <span
+      className={`flex h-7 w-7 items-center justify-center rounded-full border text-[10px] font-bold ${
+        active
+          ? "border-foreground bg-foreground text-background"
+          : "border-border bg-background text-muted"
+      }`}
+    >
+      {initials}
+    </span>
   );
 }
