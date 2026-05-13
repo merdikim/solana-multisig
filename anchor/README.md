@@ -1,76 +1,57 @@
-# Anchor Vault Program
+# Multisig Anchor Workspace
 
-This template includes a simple SOL vault program built with [Anchor](https://www.anchor-lang.com/).
+This workspace contains the Solana multisig backend.
 
-## Pre-deployed Program
+## Program
 
-The vault program is deployed on **devnet** at:
+| Program  | Path                 | Program id                                     |
+| -------- | -------------------- | ---------------------------------------------- |
+| multisig | `programs/multisig/` | `AR5c5HudxwhY51nGmZSZqvkaBcfwcmo2rDMEnuSSung3` |
 
-```
-F4jZpgbtTb6RWNWq6v35fUeiAsRJMrDczVPv9U23yXjB
-```
+## Instructions
 
-You can interact with it immediately by connecting your wallet to devnet.
+- `create_multisig` initializes a multisig PDA from a creator, seed, owner list, and threshold.
+- `create_proposal` stores the target program id, account metas, and instruction data.
+- `approve` records one owner approval.
+- `execute` checks threshold approval and invokes the stored instruction with the multisig PDA as signer when required.
 
-## Deploying Your Own Program
+## Build
 
-To deploy your own version of the program:
+From the repository root:
 
-### 1. Generate a new program keypair
-
-```bash
-cd anchor
-solana-keygen new -o target/deploy/vault-keypair.json
-```
-
-### 2. Get the new program ID
-
-```bash
-solana address -k target/deploy/vault-keypair.json
+```shell
+npm run anchor-build
 ```
 
-### 3. Update the program ID
+Or from this directory:
 
-Update the program ID in these files:
-
-- `anchor/Anchor.toml` - Update `vault = "..."` under `[programs.devnet]`
-- `anchor/programs/vault/src/lib.rs` - Update `declare_id!("...")`
-
-### 4. Build and deploy
-
-```bash
-# Build the program
+```shell
 anchor build
-
-# Get devnet SOL for deployment (~2 SOL needed)
-solana airdrop 2 --url devnet
-
-# Deploy to devnet
-anchor deploy --provider.cluster devnet
 ```
 
-### 5. Regenerate the TypeScript client
+## Deploy
 
-```bash
-cd ..
-npm run codama:js
+```shell
+anchor build
+anchor keys sync
+anchor build
+anchor deploy
 ```
 
-This updates the generated client code in `app/generated/vault/` with your new program ID.
+`anchor keys sync` keeps `Anchor.toml` and the program `declare_id!` aligned with the generated deploy keypair.
 
-## Program Overview
+## Tests
 
-The vault program allows users to:
+From the repository root:
 
-- **Deposit**: Send SOL to a personal vault PDA (Program Derived Address)
-- **Withdraw**: Retrieve all SOL from your vault
-
-Each user gets their own vault derived from their wallet address.
-
-## Testing
-
-Run the Anchor tests:
-
-```bash
-anchor test --skip-deploy
+```shell
+npm run anchor-test
 ```
+
+The multisig program currently builds successfully, but dedicated test coverage has not been added yet.
+
+## Account Limits
+
+- Maximum owners: `16`
+- Maximum proposal accounts: `32`
+- Maximum instruction data size: `1024` bytes

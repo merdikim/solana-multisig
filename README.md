@@ -1,165 +1,148 @@
 # multisig-solana
 
-Next.js starter with Tailwind CSS, `@solana/kit`, and an Anchor vault program example.
+Solana multisig project with a Next.js frontend scaffold and an Anchor backend.
+
+The active on-chain program is `multisig`, an Anchor program that lets a set of owners create proposals, collect approvals, and execute approved instructions through a multisig PDA.
 
 ## Getting Started
 
 ```shell
-npx -y create-solana-dapp@latest -t solana-foundation/templates/kit/multisig-solana
-```
-
-```shell
 npm install
-npm run setup   # Builds the Anchor program and generates the TypeScript client
+npm run anchor-build
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000), connect your wallet, and interact with the vault.
+Open [http://localhost:3000](http://localhost:3000) for the local app.
 
 ## What's Included
 
-- **Wallet connection** via wallet-standard with auto-discovery and dropdown UI
-- **Cluster switching** — devnet, testnet, mainnet, and localnet from the header
-- **Wallet balance** display with airdrop button (devnet/testnet/localnet)
-- **SOL Vault program** — deposit and withdraw SOL from a personal PDA vault
-- **Toast notifications** with explorer links for every transaction
-- **Error handling** — human-readable messages for common Solana and program errors
-- **Codama-generated client** — type-safe program interactions using `@solana/kit`
-- **Tailwind CSS v4** with light/dark mode toggle
+- **Anchor multisig backend** with owner sets, thresholds, proposal accounts, approvals, and CPI execution
+- **PDA signing** so approved proposals can execute instructions that require the multisig authority
+- **Wallet-standard frontend scaffold** for wallet discovery and connection
+- **Cluster switching** for devnet, testnet, mainnet, and localnet
+- **Balance display and transaction helpers** built on `@solana/kit`
+- **Tailwind CSS v4** with light/dark mode support
 
 ## Stack
 
-| Layer          | Technology                       |
-| -------------- | -------------------------------- |
-| Frontend       | Next.js 16, React 19, TypeScript |
-| Styling        | Tailwind CSS v4                  |
-| Solana Client  | `@solana/kit`, wallet-standard   |
-| Program Client | Codama-generated, `@solana/kit`  |
-| Program        | Anchor (Rust)                    |
+| Layer         | Technology                       |
+| ------------- | -------------------------------- |
+| Frontend      | Next.js 16, React 19, TypeScript |
+| Styling       | Tailwind CSS v4                  |
+| Solana Client | `@solana/kit`, wallet-standard   |
+| Program       | Anchor 0.32.1, Rust              |
 
 ## Project Structure
 
+```text
+├── app/                         # Next.js application scaffold
+│   ├── components/              # UI components and providers
+│   ├── generated/               # Generated program clients
+│   └── lib/                     # Solana client, wallet, hooks, utilities
+├── anchor/                      # Anchor workspace
+│   ├── Anchor.toml              # Program registration and provider config
+│   ├── Cargo.toml               # Rust workspace config
+│   └── programs/multisig/       # Multisig program source
+└── codama.json                  # Codama client generation config
 ```
-├── app/
-│   ├── components/
-│   │   ├── cluster-context.tsx  # Cluster state (React context + localStorage)
-│   │   ├── cluster-select.tsx   # Cluster switcher dropdown
-│   │   ├── grid-background.tsx  # Solana-branded decorative grid
-│   │   ├── providers.tsx        # Wallet + theme providers
-│   │   ├── theme-toggle.tsx     # Light/dark mode toggle
-│   │   ├── vault-card.tsx       # Vault deposit/withdraw UI
-│   │   └── wallet-button.tsx    # Wallet connect/disconnect dropdown
-│   ├── generated/vault/        # Codama-generated program client
-│   ├── lib/
-│   │   ├── wallet/             # Wallet-standard connection layer
-│   │   │   ├── types.ts        # Wallet types
-│   │   │   ├── standard.ts     # Wallet discovery + session creation
-│   │   │   ├── signer.ts       # WalletSession → TransactionSigner
-│   │   │   └── context.tsx     # WalletProvider + useWallet() hook
-│   │   ├── hooks/
-│   │   │   ├── use-balance.ts  # SWR-based balance fetching
-│   │   │   └── use-send-transaction.ts  # Transaction send with loading state
-│   │   ├── cluster.ts          # Cluster endpoints + RPC factory
-│   │   ├── lamports.ts         # SOL/lamports conversion
-│   │   ├── send-transaction.ts # Transaction build + sign + send pipeline
-│   │   ├── errors.ts           # Transaction error parsing
-│   │   └── explorer.ts         # Explorer URL builder + address helpers
-│   └── page.tsx                # Main page
-├── anchor/                     # Anchor workspace
-│   └── programs/vault/         # Vault program (Rust)
-└── codama.json                 # Codama client generation config
+
+## Multisig Program
+
+Program id:
+
+```text
+AR5c5HudxwhY51nGmZSZqvkaBcfwcmo2rDMEnuSSung3
 ```
+
+Main instructions:
+
+- `create_multisig(seed, owners, threshold)` creates a multisig PDA with up to 16 unique owners.
+- `create_proposal(proposal_id, program_id, accounts, data)` stores a target instruction for owner approval.
+- `approve()` records an owner approval and prevents duplicate approvals.
+- `execute()` checks the threshold, validates remaining accounts, and invokes the target program.
+
+Current program limits:
+
+- Maximum owners: `16`
+- Maximum proposal accounts: `32`
+- Maximum instruction data size: `1024` bytes
 
 ## Local Development
 
-To test against a local validator instead of devnet:
+Build the Anchor workspace:
 
-1. **Start a local validator**
+```shell
+npm run anchor-build
+```
 
-   ```bash
-   solana-test-validator
-   ```
+Run the frontend:
 
-2. **Deploy the program locally**
+```shell
+npm run dev
+```
 
-   ```bash
-   solana config set --url localhost
-   cd anchor
-   anchor build
-   anchor deploy
-   cd ..
-   npm run codama:js   # Regenerate client with local program ID
-   ```
+To test against localnet:
 
-3. **Switch to localnet** in the app using the cluster selector in the header.
+```shell
+solana-test-validator
+```
 
-## Deploy Your Own Vault
+In another terminal:
 
-The included vault program is already deployed to devnet. To deploy your own:
+```shell
+solana config set --url localhost
+cd anchor
+anchor build
+anchor deploy
+```
 
-### Prerequisites
+Then switch the app to localnet from the cluster selector.
 
-- [Rust](https://rustup.rs/)
-- [Solana CLI](https://solana.com/docs/intro/installation)
-- [Anchor](https://www.anchor-lang.com/docs/installation)
+## Deploy
 
-### Steps
+Prerequisites:
 
-1. **Configure Solana CLI for devnet**
+- Rust
+- Solana CLI
+- Anchor CLI
+- A funded Solana keypair for the target cluster
 
-   ```bash
-   solana config set --url devnet
-   ```
+Deploy to the configured cluster:
 
-2. **Create a wallet (if needed) and fund it**
+```shell
+cd anchor
+anchor build
+anchor keys sync
+anchor build
+anchor deploy
+```
 
-   ```bash
-   solana-keygen new
-   solana airdrop 2
-   ```
-
-3. **Build and deploy the program**
-
-   ```bash
-   cd anchor
-   anchor build
-   anchor keys sync    # Updates program ID in source
-   anchor build        # Rebuild with new ID
-   anchor deploy
-   cd ..
-   ```
-
-4. **Regenerate the client and restart**
-   ```bash
-   npm run setup   # Rebuilds program and regenerates client
-   npm run dev
-   ```
+If the program id changes, commit the updated `declare_id!` in `anchor/programs/multisig/src/lib.rs` and the matching entry in `anchor/Anchor.toml`.
 
 ## Testing
 
-Tests use [LiteSVM](https://github.com/LiteSVM/litesvm), a fast lightweight Solana VM for testing.
+Run the Anchor test command:
 
-```bash
-npm run anchor-build   # Build the program first
-npm run anchor-test    # Run tests
+```shell
+npm run anchor-test
 ```
 
-The tests are in `anchor/programs/vault/src/tests.rs` and automatically use the program ID from `declare_id!`.
+There are currently no dedicated multisig tests checked in. Add tests under `anchor/programs/multisig/src/` or an Anchor TypeScript test suite before relying on this program in production.
 
-## Regenerating the Client
+## Regenerating Clients
 
-If you modify the program, regenerate the TypeScript client:
+After changing the program interface, rebuild the IDL and regenerate clients:
 
-```bash
-npm run setup   # Or: npm run anchor-build && npm run codama:js
+```shell
+npm run setup
 ```
 
-This uses [Codama](https://github.com/codama-idl/codama) to generate a type-safe client from the Anchor IDL.
+This runs the Anchor build and Codama client generation.
 
 ## Learn More
 
-- [Solana Docs](https://solana.com/docs) — core concepts and guides
-- [Anchor Docs](https://www.anchor-lang.com/docs/introduction) — program development framework
-- [Deploying Programs](https://solana.com/docs/programs/deploying) — deployment guide
-- [@solana/kit](https://github.com/anza-xyz/kit) — Solana JavaScript SDK
-- [Codama](https://github.com/codama-idl/codama) — client generation from IDL
+- [Solana Docs](https://solana.com/docs)
+- [Anchor Docs](https://www.anchor-lang.com/docs/introduction)
+- [Deploying Programs](https://solana.com/docs/programs/deploying)
+- [@solana/kit](https://github.com/anza-xyz/kit)
+- [Codama](https://github.com/codama-idl/codama)
